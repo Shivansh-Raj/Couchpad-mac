@@ -1,0 +1,9 @@
+aiohttp>=3.9
+mss>=9.0
+Pillow>=10.0
+qrcode>=7.4
+zeroconf>=0.130
+pyobjc-core>=10
+pyobjc-framework-Cocoa>=10
+pyobjc-framework-Quartz>=10
+pyobjc-framework-ApplicationServices>=10
