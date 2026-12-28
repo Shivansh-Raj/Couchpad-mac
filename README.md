@@ -19,7 +19,15 @@ Couchpad turns your phone into a remote for your Mac. There is nothing to instal
 - **Cursor halo:** a big ring around the pointer, so you can find it from across the room.
 - **A normal Mac app:** menu bar icon, QR window and start at login.
 
-## Build and start
+## Download
+
+Get the zip for your Mac, Intel or Apple silicon, from [Releases](https://github.com/Shivansh-Raj/Couchpad-mac/releases/latest). Drag `Couchpad.app` to Applications and open it.
+
+The app isn't signed with an Apple developer certificate, so macOS blocks it the first time: go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**. Then allow the two permissions described below.
+
+**The phone connects but the mouse doesn't move?** Couchpad is missing the Accessibility permission. Turn it on in **System Settings > Privacy & Security > Accessibility**, then quit Couchpad and open it again. If it is already on, remove it with the minus button and add it again.
+
+## Build it yourself
 
 Requires Python 3.10+ to build. The app it makes doesn't need it.
 

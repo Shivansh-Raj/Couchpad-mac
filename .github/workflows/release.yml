@@ -1,0 +1,62 @@
+# Pushing a tag such as v0.2.0 builds Couchpad.app for both kinds of Mac and publishes it in Releases.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - {os: macos-15-intel, name: Intel}
+          - {os: macos-15, name: Apple-Silicon}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the tag matches the version
+        run: grep -q "^VERSION = \"${GITHUB_REF_NAME#v}\"" server.py
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt pyinstaller
+      - name: Test
+        run: .venv/bin/python -m unittest discover tests
+      - name: Build
+        run: ./build.sh
+      - name: Try the app
+        run: |
+          export COUCHPAD_DATA="$RUNNER_TEMP/data"
+          dist/Couchpad.app/Contents/MacOS/Couchpad --dry-run --login &
+          for i in $(seq 40); do curl -sf -m 2 http://localhost:8765/ping && break; sleep 1; done
+          curl -sf -m 5 -o /dev/null http://localhost:8765/
+          kill $!
+      - name: Pack
+        run: ditto -c -k --keepParent dist/Couchpad.app "Couchpad-Mac-${{ matrix.name }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: Couchpad-Mac-*.zip
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/*.zip --title "Couchpad for Mac ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
