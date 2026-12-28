@@ -12,7 +12,7 @@ Couchpad turns your phone into a remote for your Mac. There is nothing to instal
 
 - **Trackpad:** move, click, drag, scroll and pinch to zoom. Three fingers for Mission Control, the desktop and Spaces.
 - **Live typing:** what you type on the phone appears on the Mac as you go, autocorrect included.
-- **See your screen:** a live view on the phone. Tap a spot to click it.
+- **See your screen:** a live view on the phone. Tap a spot to click it, or long press to right-click. Hold and slide to aim with a magnifier.
 - **Buttons that fit the app in front:** playback for videos and music, tabs for browsers, slides for Keynote and PowerPoint.
 - **App dial:** hold and slide to flip through your open apps.
 - **Volume, TV shortcuts and power:** open YouTube or Netflix, lock, sleep, restart or shut down.

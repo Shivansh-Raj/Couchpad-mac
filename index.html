@@ -221,7 +221,9 @@ body.radial #fab .dots{display:none}
 #winflow.on{opacity:1;transform:none}
 [data-theme="aero"] #winflow{--wf-bg:#FFFFFF}
 [data-theme="xp"] #winflow{--wf-bg:#ECE9D8}
-#winflow.cine{--wf-bg:#1C1C1C;--wf-fg:#F2F2F2}
+#winflow.cine{--wf-bg:#1C1C1C;--wf-fg:#F2F2F2;z-index:26}   /* por encima de la vista de pantalla (25) */
+#winflow.cine .wf-name{width:fit-content;max-width:86%;margin:6px auto 0;padding:5px 14px;border-radius:999px;background:rgba(0,0,0,.78)}
+#winflow.cine .wf-name:empty{display:none}
 .wf-track{position:relative;height:108px;overflow:visible}
 .wf-item{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:26px;background:var(--wf-bg);box-shadow:0 12px 30px rgba(0,0,0,.4);
   display:flex;align-items:center;justify-content:center;transform:translateX(calc(var(--d) * 108px)) scale(var(--s));opacity:var(--o);
@@ -2057,13 +2059,15 @@ function initScreen(){
         clearTimeout(SV.pend.timer); SV.G.mode = "dbl"; SV.G.f0 = SV.pend.f; SV.pend = null;   // segundo toque
       }
       else if (S.lupa) showLoupe(p);
-      else SV.holdT = setTimeout(() => { if (SV.G && !SV.G.moved){ SV.G.mode = "loupe"; showLoupe(SV.G.p); buzz(10); } }, 320);
+      else SV.holdT = setTimeout(() => { if (SV.G && !SV.G.moved){ SV.G.mode = "loupe"; SV.G.lp = SV.G.p; showLoupe(SV.G.p); buzz(10); } }, 320);
     } else if (ts.length === 2){
+      const a = local(ts[0]), b = local(ts[1]);
+      const at = SV.loupe || toFrac(a.x, a.y);           // clic derecho: donde apunta la lupa o, sin ella, el primer dedo
       clearTimeout(SV.holdT); hideLoupe();
       if (SV.G && SV.G.mode === "dbl" && !SV.G.dragging) send(absMsg(SV.G.f0, {b:"l"}));   // era un pellizco: el clic pendiente se hace
-      const a = local(ts[0]), b = local(ts[1]);
-      SV.G = {mode:"pinch", d0:Math.hypot(a.x - b.x, a.y - b.y), m0:{x:(a.x + b.x) / 2, y:(a.y + b.y) / 2}, s0:SV.s, tx0:SV.tx, ty0:SV.ty};
-    }
+      if (SV.G && SV.G.dragging) send({t:"bu", b:"l"});
+      SV.G = {mode:"pinch", d0:Math.hypot(a.x - b.x, a.y - b.y), m0:{x:(a.x + b.x) / 2, y:(a.y + b.y) / 2}, s0:SV.s, tx0:SV.tx, ty0:SV.ty, t0:performance.now(), at, p:a};
+    } else if (SV.G) SV.G.at = null;                     // tres dedos: no es un clic derecho
   }, {passive:false});
   wrap.addEventListener("touchmove", e => {
     e.preventDefault(); const G = SV.G; if (!G) return;
@@ -2071,6 +2075,10 @@ function initScreen(){
     if (G.mode === "pinch" && ts.length >= 2){
       const a = local(ts[0]), b = local(ts[1]);
       const d = Math.hypot(a.x - b.x, a.y - b.y), m = {x:(a.x + b.x) / 2, y:(a.y + b.y) / 2};
+      if (!G.zoom){                                      // hasta que no se mueven de verdad, puede ser un toque con dos dedos
+        if (Math.abs(d - G.d0) < 12 && Math.hypot(m.x - G.m0.x, m.y - G.m0.y) < 12) return;
+        G.zoom = true; G.d0 = d; G.m0 = m;
+      }
       const s = Math.max(1, Math.min(6, G.s0 * d / G.d0));
       const px = (G.m0.x - G.tx0) / G.s0, py = (G.m0.y - G.ty0) / G.s0;
       SV.s = s; SV.tx = m.x - px * s; SV.ty = m.y - py * s; applyStage();
@@ -2086,16 +2094,26 @@ function initScreen(){
       const f = toFrac(p.x, p.y); if (f) send(absMsg(f));
       return;
     }
-    if (S.lupa || G.mode === "loupe"){ showLoupe(p); return; }
+    if (S.lupa || G.mode === "loupe"){
+      if (G.lp && Math.hypot(p.x - G.lp.x, p.y - G.lp.y) > 10) G.aim = true;
+      showLoupe(p); return;
+    }
     if (Math.hypot(p.x - G.p0.x, p.y - G.p0.y) > 10){ G.moved = true; clearTimeout(SV.holdT); }
     if (G.moved && SV.s > 1){ SV.tx = G.tx0 + p.x - G.p0.x; SV.ty = G.ty0 + p.y - G.p0.y; applyStage(); }
   }, {passive:false});
   const end = e => {
     e.preventDefault(); clearTimeout(SV.holdT);
-    const G = SV.G; if (!G || e.touches.length > 0) { if (G && G.mode === "pinch") G.mode = "done"; return; }
+    const G = SV.G;
+    if (G && G.mode === "pinch" && !G.zoom && G.at && e.type === "touchend" && performance.now() - G.t0 < 400){
+      send(absMsg(G.at, {b:"r"})); buzz(HAP.right); ripple(G.p); G.mode = "done";     // toque con dos dedos: clic derecho
+    }
+    if (!G || e.touches.length > 0) { if (G && G.mode === "pinch") G.mode = "done"; return; }
     if (G.mode === "dbl"){
       if (G.dragging){ send({t:"bu", b:"l"}); buzz(HAP.drop); }
       else clickAt(G.f0, G.p, 2);                       // doble clic, en el punto del primer toque
+    }
+    else if (G.mode === "loupe" && !G.aim && SV.loupe){   // mantener sin mover: clic derecho; deslizando se apunta y es clic normal
+      if (e.type === "touchend"){ send(absMsg(SV.loupe, {b:"r"})); buzz(HAP.right); ripple(G.p); }
     }
     else if ((S.lupa || G.mode === "loupe") && SV.loupe) clickAt(SV.loupe, G.p);
     else if (G.mode === "one" && !G.moved && performance.now() - G.t0 < 320){

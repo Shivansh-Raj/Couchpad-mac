@@ -1,5 +1,10 @@
 Control your Mac from the couch, with your phone.
 
+**What's new**
+- Screen view: long press, or tap with two fingers, to right-click. Hold and slide still aims with the magnifier.
+- Screen view: the dial now shows the app you are switching to. It was hidden behind the screen.
+- Touching with a second finger while dragging no longer leaves the mouse button held down.
+
 **Which download?** Open Apple menu > About This Mac. If it says *Chip: Apple*, get **Apple-Silicon**. If it says *Processor: Intel*, get **Intel**.
 
 **Install**
