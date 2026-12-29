@@ -107,6 +107,7 @@ class Input:
         self.down = []                                   # buttons held right now
         self.clicks, self.last = 0, (None, 0.0, 0, 0)    # to tell double clicks apart: button, time, x, y
         self.rest = [0.0, 0.0]
+        self.sent = (0, 0, float("-inf"))                # where the cursor was last sent, and when
 
     # keyboard
 
@@ -166,8 +167,10 @@ class Input:
 
     # mouse
 
-    @staticmethod
-    def position():
+    def position(self):
+        x, y, when = self.sent
+        if time.monotonic() - when < 0.06:               # macOS takes a few ms to report a move: trust ours meanwhile
+            return x, y
         p = Q.CGEventGetLocation(Q.CGEventCreate(None))
         return p.x, p.y
 
@@ -195,6 +198,7 @@ class Input:
         Q.CGEventSetIntegerValueField(e, Q.kCGMouseEventDeltaY, int(dy))
         Q.CGEventSetFlags(e, self.flags)
         Q.CGEventPost(Q.kCGHIDEventTap, e)
+        self.sent = (x, y, time.monotonic())
 
     def move(self, dx, dy):
         x, y = self.position()

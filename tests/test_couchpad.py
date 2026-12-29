@@ -87,6 +87,15 @@ class Events(unittest.TestCase):
         self.assertEqual((p.x, p.y), (b.size.width - 1, b.size.height - 1))
         self.assertNotEqual(self.inp.clamp(1e6, 1e6), (1e6, 1e6))
 
+    def test_click_lands_where_the_cursor_was_just_sent(self):
+        self.inp.moveto(0.25, 0.5)                       # caught, so macOS still reports the old position: the worst case
+        self.inp.button("r", True)
+        self.inp.button("r", False)
+        a, b, c = (Q.CGEventGetLocation(e) for e in self.sent)
+        self.assertEqual((a.x, a.y), (b.x, b.y))
+        self.assertEqual((a.x, a.y), (c.x, c.y))
+        self.assertEqual(Q.CGEventGetType(self.sent[1]), Q.kCGEventRightMouseDown)
+
     def test_slow_scroll_is_not_lost(self):
         for _ in range(30):
             self.inp.wheel(0.01, 0)

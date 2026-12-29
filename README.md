@@ -49,7 +49,7 @@ macOS asks for two permissions, both in **System Settings > Privacy & Security**
 Reopen Couchpad after allowing them. macOS may also ask about incoming connections and the local network: allow both, or the phone may not connect.
 The first time you restart or shut down from the phone, macOS asks to let Couchpad control System Events.
 
-The app isn't signed with an Apple developer certificate, so **macOS may forget the permissions each time you build it again**. If it is on the list but doesn't work, remove it with the minus button and add it again. For the same reason, a copy sent to another Mac is blocked until its owner allows it in Privacy & Security.
+The app isn't signed with an Apple developer certificate, so **macOS may forget the permissions each time you build it again**. To avoid that, create your own certificate once: in Keychain Access, choose **Certificate Assistant > Create a Certificate**, name it `Couchpad Local` and pick the type **Code Signing**. `build.sh` uses it when it exists. Allow it when macOS asks, then grant the two permissions one last time. A copy sent to another Mac is still blocked until its owner allows it in Privacy & Security.
 
 ### From the source
 

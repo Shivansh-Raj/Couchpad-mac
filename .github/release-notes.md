@@ -1,9 +1,8 @@
 Control your Mac from the couch, with your phone.
 
 **What's new**
-- Screen view: long press, or tap with two fingers, to right-click. Hold and slide still aims with the magnifier.
-- Screen view: the dial now shows the app you are switching to. It was hidden behind the screen.
-- Touching with a second finger while dragging no longer leaves the mouse button held down.
+- Screen view: long press to right-click now works even if your finger moves a little. It used to turn into a left click.
+- Clicks land where the cursor was just sent, even before macOS has caught up.
 
 **Which download?** Open Apple menu > About This Mac. If it says *Chip: Apple*, get **Apple-Silicon**. If it says *Processor: Intel*, get **Intel**.
 

@@ -30,7 +30,7 @@ import keymap
 import login as login_item
 import macos
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 FROZEN = login_item.available()                        # running as Couchpad.app
 RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 DATA = Path(os.environ.get("COUCHPAD_DATA") or Path.home() / "Library/Application Support/Couchpad")

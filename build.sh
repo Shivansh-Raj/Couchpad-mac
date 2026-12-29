@@ -16,5 +16,9 @@ out.paste(art, (100, 100), mask.resize((824, 824), Image.LANCZOS))
 out.save("build/Couchpad.icns")
 PY
 .venv/bin/pyinstaller --noconfirm --log-level WARN Couchpad.spec
+# With a certificate of your own called "Couchpad Local", macOS keeps the app's permissions from one build to the next
+if security find-certificate -c "Couchpad Local" >/dev/null 2>&1; then
+    codesign --force --deep --sign "Couchpad Local" dist/Couchpad.app
+fi
 codesign --verify --strict dist/Couchpad.app
 echo "Built dist/Couchpad.app"

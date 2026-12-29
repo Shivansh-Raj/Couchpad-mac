@@ -2059,7 +2059,7 @@ function initScreen(){
         clearTimeout(SV.pend.timer); SV.G.mode = "dbl"; SV.G.f0 = SV.pend.f; SV.pend = null;   // segundo toque
       }
       else if (S.lupa) showLoupe(p);
-      else SV.holdT = setTimeout(() => { if (SV.G && !SV.G.moved){ SV.G.mode = "loupe"; SV.G.lp = SV.G.p; showLoupe(SV.G.p); buzz(10); } }, 320);
+      else SV.holdT = setTimeout(() => { if (SV.G && !SV.G.moved){ SV.G.mode = "loupe"; SV.G.lp = SV.G.p; showLoupe(SV.G.p); SV.G.lf = SV.loupe; buzz(10); } }, 320);
     } else if (ts.length === 2){
       const a = local(ts[0]), b = local(ts[1]);
       const at = SV.loupe || toFrac(a.x, a.y);           // clic derecho: donde apunta la lupa o, sin ella, el primer dedo
@@ -2095,10 +2095,10 @@ function initScreen(){
       return;
     }
     if (S.lupa || G.mode === "loupe"){
-      if (G.lp && Math.hypot(p.x - G.lp.x, p.y - G.lp.y) > 10) G.aim = true;
+      if (G.lp && Math.hypot(p.x - G.lp.x, p.y - G.lp.y) > 28) G.aim = true;   // un dedo apoyado siempre se mueve un poco
       showLoupe(p); return;
     }
-    if (Math.hypot(p.x - G.p0.x, p.y - G.p0.y) > 10){ G.moved = true; clearTimeout(SV.holdT); }
+    if (Math.hypot(p.x - G.p0.x, p.y - G.p0.y) > 14){ G.moved = true; clearTimeout(SV.holdT); }
     if (G.moved && SV.s > 1){ SV.tx = G.tx0 + p.x - G.p0.x; SV.ty = G.ty0 + p.y - G.p0.y; applyStage(); }
   }, {passive:false});
   const end = e => {
@@ -2112,8 +2112,8 @@ function initScreen(){
       if (G.dragging){ send({t:"bu", b:"l"}); buzz(HAP.drop); }
       else clickAt(G.f0, G.p, 2);                       // doble clic, en el punto del primer toque
     }
-    else if (G.mode === "loupe" && !G.aim && SV.loupe){   // mantener sin mover: clic derecho; deslizando se apunta y es clic normal
-      if (e.type === "touchend"){ send(absMsg(SV.loupe, {b:"r"})); buzz(HAP.right); ripple(G.p); }
+    else if (G.mode === "loupe" && !G.aim && G.lf){   // mantener sin mover: clic derecho; deslizando se apunta y es clic normal
+      if (e.type === "touchend"){ send(absMsg(G.lf, {b:"r"})); buzz(HAP.right); ripple(G.lp); }
     }
     else if ((S.lupa || G.mode === "loupe") && SV.loupe) clickAt(SV.loupe, G.p);
     else if (G.mode === "one" && !G.moved && performance.now() - G.t0 < 320){
@@ -2129,6 +2129,7 @@ function initScreen(){
   };
   wrap.addEventListener("touchend", end, {passive:false});
   wrap.addEventListener("touchcancel", end, {passive:false});
+  wrap.addEventListener("contextmenu", e => e.preventDefault());      // el menú del propio móvil no debe salir al mantener
 }
 
 /* ================================================================ pantalla completa */
