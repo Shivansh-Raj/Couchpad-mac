@@ -3,7 +3,7 @@
 <p align="center"><b>Control your Mac from the couch, with your phone.</b></p>
 
 <p align="center">
-  <img src="docs/couch.gif" width="720" alt="Pixel-art scene: someone lying on a couch at night moves the cursor on a Mac across the room with their phone and starts a video, while a cat sleeps behind them">
+  <img src="docs/couch.gif" width="720" alt="Pixel-art scene: someone lying on a couch at night moves the cursor on a Mac across the room with their phone and starts a video, while a cat sleeps behind them; then quick cards show the trackpad, live typing, the screen view, the music player, the window list and browser tabs">
 </p>
 
 Couchpad turns your phone into a remote for your Mac. There is nothing to install on the phone: scan a QR code and it runs in the browser, over your own Wi-Fi.

@@ -225,10 +225,186 @@ def frame(f):
     return im
 
 
+# ---------------- after the scene: one quick card per feature, the phone on the left and the Mac answering on the right
+
+FONT = {k: v.split() for k, v in {                       # 3x5 letters
+    "A": "010 101 111 101 101", "B": "110 101 110 101 110", "C": "011 100 100 100 011", "D": "110 101 101 101 110",
+    "E": "111 100 110 100 111", "H": "101 101 111 101 101", "I": "111 010 010 010 111", "K": "101 101 110 101 101",
+    "L": "100 100 100 100 111", "M": "101 111 111 101 101", "N": "110 101 101 101 101", "O": "010 101 101 101 010",
+    "P": "110 101 110 100 100", "R": "110 101 110 101 101", "S": "011 100 010 001 110", "T": "111 010 010 010 010",
+    "U": "101 101 101 101 111", "V": "101 101 101 101 010", "W": "101 101 111 111 101", "Y": "101 101 010 010 010",
+    "F": "111 100 110 100 100", "G": "011 100 101 101 011", " ": "000 000 000 000 000"}.items()}
+BARS = ("desk1", "green", "yellow")
+CARD = 22                                                # frames per feature
+
+
+def text(d, x, y, s, color, size=1):
+    for i, ch in enumerate(s):
+        for r, row in enumerate(FONT[ch]):
+            for c, on in enumerate(row):
+                if on == "1":
+                    px, py = x + (i * 4 + c) * size, y + r * size
+                    d.rectangle((px, py, px + size - 1, py + size - 1), fill=color)
+
+
+def finger(d, x, y, down):
+    if down:
+        d.ellipse((x - 5, y - 5, x + 5, y + 5), outline=C["white"])
+    d.rounded_rectangle((x - 2, y, x + 3, y + 14), 2, fill=C["skin"])
+    d.rounded_rectangle((x - 4, y + 9, x + 8, y + 19), 3, fill=C["skin"])
+
+
+def window(d, a, color, bar="#ececf4"):
+    d.rectangle(a, fill=color)
+    d.rectangle((a[0], a[1], a[2], a[1] + 4), fill=bar)
+    for i, c in enumerate(("red", "yellow", "green")):
+        d.point((a[0] + 2 + i * 3, a[1] + 2), fill=C[c])
+
+
+def trackpad(d, n):
+    k = ease(n / 14)
+    x, y = 44 + round(24 * k), 100 - round(34 * k)
+    d.rounded_rectangle((35, 45, 79, 108), 4, fill=C["wall2"])
+    for i in range(1, 5):                                # the trail of the finger
+        j = ease((n - i * 2) / 14)
+        d.point((44 + round(24 * j), 100 - round(34 * j)), fill=C["glow"])
+    window(d, (150, 58, 194, 86), "#ffb26b")
+    cur = (126 + round(52 * k), 90 - round(20 * k))
+    cursor(d, *cur)
+    if n in (16, 17, 18):
+        d.ellipse((cur[0] - 6, cur[1] - 6, cur[0] + 6, cur[1] + 6), outline=C["white"])
+    finger(d, x, y, n in (16, 17, 18))
+
+
+def typing(d, n):
+    word = "HELLO COUCH"[:max(0, n - 1) * 11 // 17]
+    d.rectangle((35, 47, 79, 57), fill=C["wall2"])
+    text(d, 36, 50, word[-10:], C["white"])
+    hit = n % 27
+    for i in range(20):
+        x, y = 35 + i % 5 * 9, 68 + i // 5 * 10
+        d.rounded_rectangle((x, y, x + 7, y + 8), 1, fill=C["glow"] if 1 < n < 19 and i == hit * 7 % 20 else C["metal2"])
+    window(d, (118, 50, 216, 92), C["white"])
+    text(d, 124, 66, word, C["dark"], 2)
+    if n % 6 < 4:
+        d.rectangle((124 + len(word) * 8, 66, 125 + len(word) * 8, 75), fill=C["desk1"])
+
+
+def desk(d, a, n):
+    """A small desktop, used on both screens."""
+    x0, y0, x1, y1 = a
+    w, h = x1 - x0, y1 - y0
+    d.rectangle(a, fill=C["desk2"])
+    window(d, (x0 + w // 10, y0 + h // 6, x0 + w * 6 // 10, y0 + h * 7 // 10), "#ffb26b")
+    window(d, (x0 + w // 2, y0 + h // 3, x0 + w * 9 // 10, y0 + h * 8 // 10), C["glow"])
+    cursor(d, x0 + round(w * (0.15 + 0.6 * ease(n / 16))), y0 + round(h * (0.7 - 0.25 * ease(n / 16))))
+
+
+def screen_view(d, n):
+    desk(d, (35, 56, 79, 86), n)
+    desk(d, (112, 42, 222, 100), n)
+    for i in range(3):                                   # the picture travelling to the phone
+        x = 104 - ((n * 2 + i * 8) % 24)
+        d.rectangle((x, 70, x + 1, 71), fill=C["glow"])
+
+
+def music(d, n):
+    def disc(cx, cy, r, turn):
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=C["dark"], outline=C["metal2"])
+        d.ellipse((cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3), outline=C["wall2"])
+        d.ellipse((cx - r // 2, cy - r // 2, cx + r // 2, cy + r // 2), fill=C["desk3"])
+        x, y = cx + math.cos(turn) * r / 3, cy + math.sin(turn) * r / 3
+        d.rectangle((round(x) - 1, round(y) - 1, round(x) + 1, round(y) + 1), fill=C["lamp"])
+        d.point((cx, cy), fill=C["white"])
+
+    skipped = n >= 12
+    disc(57, 64, 19, n / 2)
+    for x, way in ((43, -1), (71, 1)):
+        for dx in (0, 4):
+            tip = x + dx + way * 2
+            d.polygon(((x + dx - way * 2, 93), (x + dx - way * 2, 101), (tip, 97)), fill=C["white"])
+    d.ellipse((50, 90, 64, 104), fill=C["shirt"])
+    d.rectangle((54, 94, 55, 100), fill=C["white"])
+    d.rectangle((59, 94, 60, 100), fill=C["white"])
+    for i in range(12):                                  # equaliser
+        h = 4 + round(22 * abs(math.sin(n * 0.7 + i * (1.9 if skipped else 1.1))))
+        d.rectangle((118 + i * 8, 90 - h, 123 + i * 8, 90), fill=C[BARS[skipped + 1 if i % 3 else 0]])
+    text(d, 118, 46, "SUMMER DAYS" if skipped else "NIGHT DRIVE", C["white"], 2)
+    if 10 <= n < 16:
+        finger(d, 66 - (n - 10) * 4, 64, n < 13)
+
+
+def switcher(d, rows, pick):
+    """The list on the phone."""
+    d.rectangle((35, 44, 79, 50), fill=C["wall2"])
+    for i, color in enumerate(rows):
+        y = 56 + i * 16
+        d.rounded_rectangle((35, y, 79, y + 12), 2, fill=C["wall2"], outline=C["desk3"] if i == pick else None)
+        d.rectangle((38, y + 3, 44, y + 9), fill=C[color])
+        d.line((48, y + 5, 74, y + 5), fill=C["white"])
+        d.line((48, y + 8, 66, y + 8), fill=C["metal2"])
+
+
+def windows(d, n):
+    pick = 2 if n >= 10 else 0
+    switcher(d, ("desk1", "shirt", "green"), pick)
+    places = ((114, 40, 178, 78), (138, 54, 202, 92), (162, 68, 226, 106))
+    for i in sorted(range(3), key=lambda i: (i == pick and n >= 12, i)) if pick else (2, 1, 0):
+        window(d, places[i], C[("desk1", "shirt", "green")[i]])
+    if 8 <= n < 14:
+        finger(d, 60, 94, n >= 10)
+
+
+def tabs(d, n):
+    pick = 1 if n >= 10 else 0
+    colors = ("shirt", "desk1", "green")
+    switcher(d, colors, pick)
+    window(d, (112, 42, 224, 104), "#ececf4", C["metal2"])
+    for i, color in enumerate(colors):
+        x = 126 + i * 30
+        d.rectangle((x, 43, x + 27, 51), fill="#ececf4" if i == pick else C["metal"])
+        d.rectangle((x + 2, 45, x + 6, 49), fill=C[color])
+    d.rectangle((118, 58, 218, 98), fill=C[colors[pick]])
+    for y in (66, 74, 82):
+        d.line((126, y, 210 - (y % 3) * 14, y), fill=C["white"])
+    if 8 <= n < 14:
+        finger(d, 60, 78, n >= 10)
+
+
+FEATURES = (("TRACKPAD", trackpad), ("LIVE TYPING", typing), ("SEE THE SCREEN", screen_view),
+            ("MUSIC PLAYER", music), ("WINDOWS", windows), ("BROWSER TABS", tabs))
+
+
+def feature(i, n):
+    title, draw = FEATURES[i]
+    im = Image.new("RGB", (W, H), C["night"])
+    d = ImageDraw.Draw(im)
+    for j in range(24):                                  # stars
+        if (n // 4 + j) % 5:
+            d.point((j * 53 % W, j * 37 % H), fill=C["frame"] if j % 3 else C["star"])
+    text(d, (W - (len(title) * 4 - 1) * 3) // 2, 10, title, C["lamp"], 3)
+    d.rounded_rectangle((30, 34, 84, 122), 8, fill=C["dark"], outline=C["metal2"])     # phone
+    d.line((50, 38, 64, 38), fill=C["metal2"])
+    if draw not in (screen_view,):
+        d.rectangle((168, 108, 182, 114), fill=C["metal2"])
+    d.rounded_rectangle((108, 36, 228, 108), 3, outline=C["metal"], width=3)          # Mac
+    d.rectangle((150, 115, 186, 116), fill=C["metal"])
+    d.rectangle((163, 108, 173, 115), fill=C["metal2"])
+    draw(d, n)
+    for j in range(len(FEATURES)):
+        x = W // 2 - 24 + j * 9
+        d.rectangle((x, 128, x + 4, 130), fill=C["glow"] if j == i else C["skirt"])
+    if n < 3:                                            # a quick wipe in
+        d.rectangle((W * (n + 1) // 4, 0, W, H), fill=C["skirt"])
+    return im
+
+
 def main():
     frames = [frame(f) for f in range(FRAMES)]
-    sheet = Image.new("RGB", (W * 3, H))                 # one palette for all the frames: no flicker
-    for i, f in enumerate((0, 23, 45)):
+    frames += [feature(i, n) for i in range(len(FEATURES)) for n in range(CARD)]
+    picks = (0, 23, 45, *(FRAMES + i * CARD + 13 for i in range(len(FEATURES))))
+    sheet = Image.new("RGB", (W * len(picks), H))        # one palette for all the frames: no flicker
+    for i, f in enumerate(picks):
         sheet.paste(frames[f], (W * i, 0))
     pal = sheet.quantize(128, dither=Image.Dither.NONE)
     out = [im.quantize(palette=pal, dither=Image.Dither.NONE).resize((W * SCALE, H * SCALE), Image.NEAREST) for im in frames]
