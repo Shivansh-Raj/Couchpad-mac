@@ -1,8 +1,8 @@
 Control your Mac from the couch, with your phone.
 
 **What's new**
-- Screen view: long press to right-click now works even if your finger moves a little. It used to turn into a left click.
-- Clicks land where the cursor was just sent, even before macOS has caught up.
+- Music player: tap ♫ to see the cover, title and artist of what's playing, and control it with a spinning disc (tap to pause, swipe to skip), playback buttons and a volume slider.
+- The title and cover come from a private part of macOS, so a future update could stop them showing. The buttons don't depend on it.
 
 **Which download?** Open Apple menu > About This Mac. If it says *Chip: Apple*, get **Apple-Silicon**. If it says *Processor: Intel*, get **Intel**.
 

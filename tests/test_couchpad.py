@@ -1,5 +1,7 @@
 """Run with: python -m unittest discover tests. It never moves the mouse, types or changes the volume."""
 import asyncio
+import base64
+import json
 import os
 import re
 import sys
@@ -19,6 +21,7 @@ import Quartz as Q  # noqa: E402
 import keymap  # noqa: E402
 import login  # noqa: E402
 import macos  # noqa: E402
+import nowplaying  # noqa: E402
 import server  # noqa: E402
 
 
@@ -159,7 +162,7 @@ class Server(unittest.IsolatedAsyncioTestCase):
         await self.h.close()
 
     async def test_needs_the_key(self):
-        for path in ("/config", "/screen", "/peers", "/appicon/browser"):
+        for path in ("/config", "/screen", "/peers", "/appicon/browser", "/nowplaying", "/cover"):
             self.assertEqual((await self.h.get(path + "?k=wrong")).status, 401, path)
         ws = await self.h.ws_connect("/ws?k=wrong")
         await ws.receive()
@@ -225,6 +228,17 @@ class Server(unittest.IsolatedAsyncioTestCase):
             self.assertIn(b"/moved/Couchpad", plist.read_bytes())
             login.set_enabled(False)
             self.assertFalse(login.enabled())
+
+    async def test_now_playing(self):
+        jpg = b"\xff\xd8cover"
+        raw = json.dumps({"Title": "Song", "Artist": "Band", "PlaybackRate": 1, "Artwork": base64.b64encode(jpg).decode()})
+        with mock.patch.object(nowplaying, "read", lambda: nowplaying.parse(raw)):
+            n = await (await self.h.get(f"/nowplaying?k={self.k}")).json()
+        self.assertEqual((n["title"], n["artist"], n["playing"]), ("Song", "Band", True))
+        r = await self.h.get(f"/cover?k={self.k}&v={n['art']}")
+        self.assertEqual((await r.read(), r.content_type), (jpg, "image/jpeg"))
+        self.assertIsNone(nowplaying.parse("{}"))
+        self.assertIsNone(nowplaying.parse(json.dumps({"Title": "x", "Artwork": base64.b64encode(b"<svg>").decode()}))[1])
 
     def test_tv_list(self):
         self.assertEqual(server.clean_tv([{"name": "x", "url": "file:///etc/passwd"}, {"name": "y", "url": "https://a.com"}, 3]),

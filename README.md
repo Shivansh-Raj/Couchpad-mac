@@ -14,6 +14,7 @@ Couchpad turns your phone into a remote for your Mac. There is nothing to instal
 - **Live typing:** what you type on the phone appears on the Mac as you go, autocorrect included.
 - **See your screen:** a live view on the phone. Tap a spot to click it, or long press to right-click. Hold and slide to aim with a magnifier.
 - **Buttons that fit the app in front:** playback for videos and music, tabs for browsers, slides for Keynote and PowerPoint.
+- **Music player:** tap ♫ for a pop-up with the cover, title and artist of what's playing, a disc you can tap or swipe, previous, play or pause, next and volume. It works for a background tab too.
 - **App dial:** hold and slide to flip through your open apps.
 - **Volume, TV shortcuts and power:** open YouTube or Netflix, lock, sleep, restart or shut down.
 - **Cursor halo:** a big ring around the pointer, so you can find it from across the room.
@@ -64,6 +65,8 @@ The app isn't signed with an Apple developer certificate, so **macOS may forget 
 
 Not available yet: pairing without the QR code.
 
+The title and cover come from a private part of macOS, so a future macOS update could stop them showing. The controls would keep working.
+
 ## Privacy
 
 Settings and the access key are in `~/Library/Application Support/Couchpad/config.json`, and the app's log is next to it. Anyone on your network with the link in the QR code can control the Mac, so don't share it.
@@ -78,6 +81,7 @@ The connection is plain HTTP: use it on networks you trust. On any network, the 
 | `ui.py` | Menu bar icon, QR window, cursor halo |
 | `login.py` | Start at login |
 | `build.sh`, `Couchpad.spec` | Build `Couchpad.app` |
+| `nowplaying.py`, `nowplaying.m` | What is playing, with its cover |
 | `keymap.py` | Windows shortcuts to Mac shortcuts |
 | `index.html` | The phone page |
 | `tools/make_gif.py` | Draws the scene at the top |

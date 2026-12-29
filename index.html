@@ -177,6 +177,45 @@ body.left .appsub{align-self:flex-end}
 .dial.held .ticks,.dial.held .marker{opacity:1}
 .dial.held .dicon{opacity:0;transform:scale(.6)}
 
+/* ---------------- reproductor emergente (Mac) */
+.ib[hidden]{display:none}
+.player{display:grid;justify-items:center;gap:18px;padding-top:4px}
+.disc{position:relative;width:min(188px,38dvh);aspect-ratio:1;border-radius:50%;border:0;padding:0;touch-action:none;
+  background:repeating-radial-gradient(circle,#17171b 0 3px,#24242b 3px 4px);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent,rgba(255,255,255,.14),transparent 25%,transparent 50%,rgba(255,255,255,.1),transparent 75%)}
+.disc .lbl img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.disc.art .lbl{inset:17%}
+.disc.playing .lbl{animation:spinf 9s linear infinite}
+.track{text-align:center;width:100%;min-width:0;margin-top:-4px}
+.track b,.track span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track b{font:600 17px var(--font-title)}
+.track span{margin-top:3px;font-size:13px;color:var(--muted)}
+.disc .lbl{position:absolute;inset:29%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#FFF;
+  background:linear-gradient(135deg,#ff7a59,#d9468f 55%,#6d5bd0)}
+.disc .ring{position:absolute;inset:0;border-radius:50%;border:3px solid #d9468f;opacity:0;pointer-events:none}
+.disc.beat .ring{animation:beat .5s ease-out}
+.disc.fwd{animation:spinf .6s cubic-bezier(.2,.7,.2,1)}
+.disc.back{animation:spinb .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes beat{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.22)}}
+@keyframes spinf{to{transform:rotate(360deg)}}
+@keyframes spinb{to{transform:rotate(-360deg)}}
+.phint{margin:-6px 0 0;font-size:12px;color:var(--muted);text-align:center}
+.pctl{display:flex;align-items:center;gap:18px}
+.pctl .btn{width:64px;height:64px;border-radius:50%;transition:transform .12s}
+.pctl .btn:active{transform:scale(.9)}
+.pctl .btn.big{width:84px;height:84px;border:0;background:linear-gradient(135deg,#ff7a59,#d9468f 55%,#6d5bd0);box-shadow:0 10px 24px rgba(217,70,143,.4)}
+.pctl .btn.big svg{color:#FFF;width:34px;height:34px}
+.pvol{display:flex;align-items:center;gap:10px;width:100%;max-width:360px}
+.pvol input{flex:1;min-width:0}
+.pvol .btn{width:44px;height:44px;border-radius:50%;flex:none}
+.pvol[hidden]{display:none}
+.pside{display:grid;justify-items:center;gap:18px;width:100%}
+@media (orientation:landscape){
+  .player{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 24px}
+  .disc{width:min(170px,46dvh)}
+  .phint{display:none}
+}
+
 /* ---------------- trackpad */
 #pad{flex:1;min-height:120px;position:relative;overflow:hidden;border-radius:var(--pad-r);background:var(--pad-bg);border:var(--pad-border);box-shadow:var(--pad-shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);touch-action:none}
 #hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--faint);font-size:12px;line-height:1.8;padding:24px 40px;pointer-events:none;transition:opacity .4s}
@@ -517,6 +556,7 @@ body.tut #winflow{z-index:97} body.tut #kbdchip{z-index:97} body.tut #toast,body
   <header>
     <button id="status" aria-haspopup="true" aria-expanded="false"><span id="dot"></span><span id="statusText">Conectando…</span><span id="statusChev"></span></button>
     <div class="hbtns">
+      <button class="ib" id="btnMusic" aria-label="Música" hidden></button>
       <button class="ib" id="btnFs" aria-label="Pantalla completa"></button>
       <button class="ib" id="btnSettings" aria-label="Ajustes"></button>
     </div>
@@ -562,6 +602,7 @@ body.tut #winflow{z-index:97} body.tut #kbdchip{z-index:97} body.tut #toast,body
   <div class="shead">
     <button class="ib" id="scrBack" aria-label="Volver al mando"></button>
     <div id="scrTitle"><span id="scrIcon"></span><span id="scrName">Pantalla del PC</span></div>
+    <button class="ib" id="scrMusic" aria-label="Música" hidden></button>
     <button class="ib" id="scrDesk" aria-label="Escritorio"></button>
   </div>
   <div class="smid">
@@ -747,6 +788,8 @@ const EN = {
 "Bloquear el PC": "Lock the PC",
 "Energía": "Power",
 "Silencio": "Muted",
+"Nada sonando": "Nothing playing",
+"Toca el disco para pausar · desliza para cambiar de canción": "Tap the disc to pause · swipe to change track",
 "Navegador": "Browser",
 "Quitar {0}": "Remove {0}",
 "Añadir a TV": "Add to TV",
@@ -1249,6 +1292,7 @@ function renderCard(){
   const useful = !WIN.lock && ["media", "webmedia", "stremio", "slides"].includes(c.set);
   $("#ssmart").hidden = !useful;
   if (useful) renderSmart($("#ssmart"), c.set);
+  $("#btnMusic").hidden = $("#scrMusic").hidden = !isMac();
 }
 function renderSmart(box, set){
   const id = set + (isMac() ? "@mac" : "");
@@ -1282,7 +1326,74 @@ function initCard(){
     b.classList.add("armed"); buzz(HAP.warn); showTip(b, tr("Toca otra vez para cerrar"));
     closeArmed = setTimeout(() => { closeArmed = null; b.classList.remove("armed"); hideTip(); }, 2000);
   });
+  for (const id of ["#btnMusic", "#scrMusic"]){
+    $(id).innerHTML = svg("music", id === "#btnMusic" ? 20 : 22);
+    $(id).addEventListener("click", () => { buzz(HAP.open); openPlayer(); });
+  }
   renderCard();
+}
+
+/* ================================================================ reproductor: las teclas multimedia llegan a lo que suene, esté o no delante */
+function openPlayer(){
+  openSheet(tr("Música"), body => {
+    const box = document.createElement("div"); box.className = "player";
+    box.innerHTML = `<button class="disc" aria-label="${tr("Reproducir o pausar")}"><span class="lbl">${svg("music", 30, 2)}</span><span class="ring"></span></button><div class="pside"></div>`;
+    body.appendChild(box);
+    const disc = box.querySelector(".disc"), side = box.querySelector(".pside");
+    const track = document.createElement("div"); track.className = "track"; track.innerHTML = "<b></b><span></span>";
+    const lbl = disc.querySelector(".lbl"), note = lbl.innerHTML;
+    let cover = "";
+    // Qué suena, mientras el reproductor esté abierto. Los textos vienen de fuera: siempre como texto, nunca como HTML
+    const refresh = () => getJson(api("/nowplaying")).then(n => {
+      if (!disc.isConnected) return;
+      track.firstChild.textContent = n.title || tr("Nada sonando");
+      track.lastChild.textContent = n.artist || "";
+      disc.classList.toggle("playing", !!n.playing);
+      if ((n.art || "") === cover) return;
+      cover = n.art || "";
+      disc.classList.toggle("art", !!cover);
+      if (!cover){ lbl.innerHTML = note; return; }
+      const img = new Image(); img.alt = "";
+      img.onload = () => { if (cover === n.art){ lbl.innerHTML = ""; lbl.appendChild(img); } };
+      img.src = api("/cover", `&v=${encodeURIComponent(cover)}`);
+    }).catch(() => {});
+    const poll = setInterval(() => {
+      if (!disc.isConnected || !$("#sheet").classList.contains("open")){ clearInterval(poll); return; }
+      if (!document.hidden) refresh();
+    }, 1500);
+    refresh();
+    const act = (key, cls) => { sendKeys(key); disc.classList.remove("beat", "fwd", "back"); void disc.offsetWidth; disc.classList.add(cls); setTimeout(refresh, 450); };
+    const prev = () => act("prev", "back"), play = () => act("play_pause", "beat"), next = () => act("next", "fwd");
+    let x0 = null;
+    disc.addEventListener("pointerdown", e => { x0 = e.clientX; disc.setPointerCapture(e.pointerId); });
+    disc.addEventListener("pointercancel", () => { x0 = null; });
+    disc.addEventListener("pointerup", e => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0; x0 = null; buzz(HAP.gesture);
+      if (dx < -40) next(); else if (dx > 40) prev(); else play();
+    });
+    disc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); play(); } });
+    const hint = document.createElement("p"); hint.className = "phint"; hint.textContent = tr("Toca el disco para pausar · desliza para cambiar de canción");
+    const ctl = document.createElement("div"); ctl.className = "pctl";
+    ctl.append(iconBtn(tr("Anterior"), "prev", prev), iconBtn(tr("Reproducir o pausar"), "playpause", play, "btn big"), iconBtn(tr("Siguiente"), "next", next));
+    const vol = document.createElement("div"); vol.className = "pvol"; vol.id = "pvol";
+    const mute = iconBtn(tr("Silenciar"), "vol", () => { toggleMute(); renderPlayerVol(); });
+    const range = document.createElement("input"); range.type = "range"; range.min = 0; range.max = 100; range.setAttribute("aria-label", tr("Volumen"));
+    range.addEventListener("input", () => {
+      VOL.level = +range.value;
+      if (VOL.mute){ VOL.mute = false; send({t:"vol", mute:false}); }
+      send({t:"vol", set:VOL.level}); renderPlayerVol();
+    });
+    vol.append(mute, range); side.append(track, ctl, vol, hint);
+    renderPlayerVol(); send({t:"vol", get:1});
+  });
+}
+function renderPlayerVol(){
+  const box = $("#pvol"); if (!box) return;
+  box.hidden = VOL.level == null;                      // salidas sin volumen ajustable (HDMI, algunos monitores)
+  const range = box.querySelector("input"), mute = box.querySelector("button");
+  if (VOL.level != null) range.value = VOL.level;
+  mute.innerHTML = svg(VOL.mute ? "mute" : "vol");
 }
 
 /* ================================================================ dial (Alt+Tab) */
@@ -2277,7 +2388,7 @@ const volLevel = () => VOL.level ?? VOL.est;
 function onVol(m){
   if (m.level != null && !VOL.drag) VOL.level = m.level;
   if (m.mute != null) VOL.mute = m.mute;
-  renderVol();
+  renderVol(); renderPlayerVol();
 }
 function renderVol(){
   const bar = $("#volbar"), val = $("#volval"), lv = Math.round(volLevel());

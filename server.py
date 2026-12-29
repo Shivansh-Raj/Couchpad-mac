@@ -29,8 +29,9 @@ from aiohttp import WSMsgType, web
 import keymap
 import login as login_item
 import macos
+import nowplaying
 
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 FROZEN = login_item.available()                        # running as Couchpad.app
 RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 DATA = Path(os.environ.get("COUCHPAD_DATA") or Path.home() / "Library/Application Support/Couchpad")
@@ -399,6 +400,24 @@ async def screen(request):
     return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
+async def now_playing(request):
+    """What is playing on the Mac. The phone asks while its player is open."""
+    need_token(request)
+    found = await asyncio.get_running_loop().run_in_executor(None, nowplaying.read)
+    info, art = found or ({}, None)
+    request.app["cover"][:] = [info.get("art", ""), art]
+    return web.json_response(info, headers={"Cache-Control": "no-store"})
+
+
+async def cover(request):
+    need_token(request)
+    version, art = request.app["cover"]
+    if not art or request.query.get("v") != version:
+        raise web.HTTPNotFound()
+    return web.Response(body=art, content_type="image/png" if art.startswith(b"\x89PNG") else "image/jpeg",
+                        headers={"Cache-Control": "max-age=3600", "X-Content-Type-Options": "nosniff"})
+
+
 async def watch_front(ws, pc):
     """Tells the phone which app is in front, and whether a text box is active, every time it changes."""
     last = caret = None
@@ -463,9 +482,11 @@ async def ws_handler(request):
 def make_app(cfg, pc, name="Mac", namer=None):
     app = web.Application(middlewares=[cors])
     app["cfg"], app["pc"], app["name"], app["namer"], app["live"], app["phones"] = cfg, pc, name, namer, {}, set()
+    app["cover"] = ["", None]                             # the last cover read: [version, bytes]
     for path, handler in (("/", index), ("/config", config), ("/manifest.webmanifest", manifest), ("/icon.png", icon),
                           ("/fonts/{name}", font), ("/appicon/{name}", appicon), ("/screen", screen), ("/ws", ws_handler),
-                          ("/ping", ping), ("/peers", peers)):
+                          ("/ping", ping), ("/peers", peers),
+                          ("/nowplaying", now_playing), ("/cover", cover)):
         app.router.add_get(path, handler)
     return app
 
@@ -637,6 +658,7 @@ def main():
     if not args.dry_run:
         macos.ask_permissions()
     login_item.heal()
+    threading.Thread(target=nowplaying.read, daemon=True).start()      # from the source, this compiles the helper in advance
     if namer:
         namer.start()
 
