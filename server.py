@@ -30,8 +30,9 @@ import keymap
 import login as login_item
 import macos
 import nowplaying
+import tabs
 
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 FROZEN = login_item.available()                        # running as Couchpad.app
 RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 DATA = Path(os.environ.get("COUCHPAD_DATA") or Path.home() / "Library/Application Support/Couchpad")
@@ -418,6 +419,44 @@ async def cover(request):
                         headers={"Cache-Control": "max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
+async def tab_list(request):
+    """The open browser tabs. The phone asks while its list is open."""
+    need_token(request)
+    found = await asyncio.get_running_loop().run_in_executor(None, tabs.read)
+    return web.json_response(found, headers={"Cache-Control": "no-store"})
+
+
+async def tab_go(request):
+    need_token(request)
+    try:
+        where = tabs.target(await request.json())
+    except ValueError:
+        raise web.HTTPBadRequest()
+    await asyncio.get_running_loop().run_in_executor(None, request.app["pc"].act, tabs.go, *where)
+    return web.json_response({})
+
+
+async def window_list(request):
+    """The open windows of every app. The phone asks while its list is open."""
+    need_token(request)
+    pc = request.app["pc"]
+    found = await pc.slow(pc.desktop.windows)
+    return web.json_response({"windows": found or [], "lock": found is None}, headers={"Cache-Control": "no-store"})
+
+
+async def window_go(request):
+    need_token(request)
+    try:
+        n = (await request.json())["id"]
+    except (ValueError, KeyError, TypeError):
+        raise web.HTTPBadRequest()
+    if type(n) is not int:
+        raise web.HTTPBadRequest()
+    pc = request.app["pc"]
+    await pc.slow(pc.act, pc.desktop.focus, n)
+    return web.json_response({})
+
+
 async def watch_front(ws, pc):
     """Tells the phone which app is in front, and whether a text box is active, every time it changes."""
     last = caret = None
@@ -486,8 +525,11 @@ def make_app(cfg, pc, name="Mac", namer=None):
     for path, handler in (("/", index), ("/config", config), ("/manifest.webmanifest", manifest), ("/icon.png", icon),
                           ("/fonts/{name}", font), ("/appicon/{name}", appicon), ("/screen", screen), ("/ws", ws_handler),
                           ("/ping", ping), ("/peers", peers),
-                          ("/nowplaying", now_playing), ("/cover", cover)):
+                          ("/nowplaying", now_playing), ("/cover", cover), ("/tabs", tab_list),
+                          ("/windows", window_list)):
         app.router.add_get(path, handler)
+    app.router.add_post("/tabs", tab_go)
+    app.router.add_post("/windows", window_go)
     return app
 
 

@@ -15,6 +15,8 @@ Couchpad turns your phone into a remote for your Mac. There is nothing to instal
 - **See your screen:** a live view on the phone. Tap a spot to click it, or long press to right-click. Hold and slide to aim with a magnifier.
 - **Buttons that fit the app in front:** playback for videos and music, tabs for browsers, slides for Keynote and PowerPoint.
 - **Music player:** tap ♫ for a pop-up with the cover, title and artist of what's playing, a disc you can tap or swipe, previous, play or pause, next and volume. It works for a background tab too.
+- **Windows:** tap the switcher button to see every open window of every app and bring one forward. Windows on other desktops or in full screen may be missing.
+- **Browser tabs:** switch the same pop-up to Tabs to see every open tab in Brave, Chrome, Edge or Safari, jump to one, or step to the previous or next. macOS asks once per browser to let Couchpad control it. Private Chromium windows are left out; Safari's can't be told apart, so they are listed. Firefox isn't supported.
 - **App dial:** hold and slide to flip through your open apps.
 - **Volume, TV shortcuts and power:** open YouTube or Netflix, lock, sleep, restart or shut down.
 - **Cursor halo:** a big ring around the pointer, so you can find it from across the room.
@@ -82,6 +84,7 @@ The connection is plain HTTP: use it on networks you trust. On any network, the 
 | `login.py` | Start at login |
 | `build.sh`, `Couchpad.spec` | Build `Couchpad.app` |
 | `nowplaying.py`, `nowplaying.m` | What is playing, with its cover |
+| `tabs.py` | Lists and switches browser tabs (windows are in `macos.py`) |
 | `keymap.py` | Windows shortcuts to Mac shortcuts |
 | `index.html` | The phone page |
 | `tools/make_gif.py` | Draws the scene at the top |

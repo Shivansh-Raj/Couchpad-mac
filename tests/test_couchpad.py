@@ -21,7 +21,8 @@ import Quartz as Q  # noqa: E402
 import keymap  # noqa: E402
 import login  # noqa: E402
 import macos  # noqa: E402
-import nowplaying  # noqa: E402
+import nowplaying
+import tabs  # noqa: E402
 import server  # noqa: E402
 
 
@@ -239,6 +240,30 @@ class Server(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await r.read(), r.content_type), (jpg, "image/jpeg"))
         self.assertIsNone(nowplaying.parse("{}"))
         self.assertIsNone(nowplaying.parse(json.dumps({"Title": "x", "Artwork": base64.b64encode(b"<svg>").decode()}))[1])
+
+    async def test_tabs(self):
+        found = {"browsers": [], "denied": False}
+        with mock.patch.object(tabs, "read", lambda: found):
+            self.assertEqual(await (await self.h.get(f"/tabs?k={self.k}")).json(), found)
+        good = {"app": "com.brave.Browser", "w": 5, "t": 9}
+        with mock.patch.object(tabs, "go") as go:
+            go.__name__ = "go"
+            self.assertEqual((await self.h.post("/tabs?k=wrong", json=good)).status, 401)
+            for bad in ({**good, "app": "com.apple.Terminal"}, {**good, "w": "1"}, {**good, "t": -1}, []):
+                self.assertEqual((await self.h.post(f"/tabs?k={self.k}", json=bad)).status, 400)
+            self.assertEqual((await self.h.post(f"/tabs?k={self.k}", json=good)).status, 200)
+        self.assertEqual(tabs.target(good), ("com.brave.Browser", "5", "9"))
+
+    async def test_windows(self):
+        pc = self.h.server.app["pc"]
+        with mock.patch.object(pc.desktop, "windows", lambda: None):
+            self.assertEqual(await (await self.h.get(f"/windows?k={self.k}")).json(), {"windows": [], "lock": True})
+        with mock.patch.object(pc.desktop, "focus") as focus:
+            focus.__name__ = "focus"
+            self.assertEqual((await self.h.post("/windows?k=wrong", json={"id": 1})).status, 401)
+            for bad in ({"id": "1"}, {}, []):
+                self.assertEqual((await self.h.post(f"/windows?k={self.k}", json=bad)).status, 400)
+            self.assertEqual((await self.h.post(f"/windows?k={self.k}", json={"id": 1})).status, 200)
 
     def test_tv_list(self):
         self.assertEqual(server.clean_tv([{"name": "x", "url": "file:///etc/passwd"}, {"name": "y", "url": "https://a.com"}, 3]),

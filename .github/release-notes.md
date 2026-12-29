@@ -1,8 +1,9 @@
 Control your Mac from the couch, with your phone.
 
 **What's new**
-- Music player: tap ♫ to see the cover, title and artist of what's playing, and control it with a spinning disc (tap to pause, swipe to skip), playback buttons and a volume slider.
-- The title and cover come from a private part of macOS, so a future update could stop them showing. The buttons don't depend on it.
+- Window list: the switcher button now shows every open window of every app. Tap one to bring it forward.
+- Browser tabs: the same pop-up has a Tabs view for Brave, Chrome, Edge and Safari, with previous and next tab. macOS asks once per browser to let Couchpad control it.
+- The dark theme is now a night sky, with stars, a moon, fireflies and glass controls.
 
 **Which download?** Open Apple menu > About This Mac. If it says *Chip: Apple*, get **Apple-Silicon**. If it says *Processor: Intel*, get **Intel**.
 

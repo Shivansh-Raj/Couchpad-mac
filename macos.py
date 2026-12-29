@@ -1,6 +1,7 @@
 """Everything that touches macOS: mouse, keyboard, apps, windows, volume, power and permissions."""
 import ctypes
 import io
+import itertools
 import logging
 import os
 import subprocess
@@ -260,6 +261,7 @@ class Desktop:
         self.icons = {}
         self.mini = None                                 # last window minimized from the phone: [window, pid, app left in front, time]
         self.zoomed = {}                                 # (pid, window) -> frame before maximizing
+        self.listed, self.ids = {}, itertools.count(1)   # the windows the phone was last shown: id -> (app, window)
 
     def _name(self, app):
         """The app's name on disk: the same in every language, unlike the one on screen."""
@@ -337,6 +339,40 @@ class Desktop:
         # program (the Android emulator, for example) again, in a Terminal window.
         if url is not None and url.path().rstrip("/").endswith(".app"):
             subprocess.Popen(["/usr/bin/open", url.path()])
+
+    def windows(self):
+        """Every open window, the app in front first; None without Accessibility."""
+        if not can_control():
+            return None
+        known, self.listed, out = self.listed, {}, []
+        front = self.ws.frontmostApplication()
+        front = front.processIdentifier() if front is not None else None
+        for app in self.apps(limit=30):
+            el = self._ax(app)
+            focused = ax(el, "AXFocusedWindow")
+            for win in ax(el, "AXWindows") or []:
+                if ax(win, "AXSubrole") not in ("AXStandardWindow", "AXDialog"):
+                    continue
+                # a window keeps its number from one list to the next, so a tap never lands on another one
+                n = next((n for n, (_, w) in known.items() if w == win), None) or next(self.ids)
+                self.listed[n] = (app, win)
+                out.append({"id": n, "app": app.localizedName() or "", "exe": self._name(app),
+                            "title": str(ax(win, "AXTitle") or ""), "min": bool(ax(win, "AXMinimized")),
+                            "active": app.processIdentifier() == front and win == focused})
+        return out
+
+    def focus(self, n):
+        """Brings one of the listed windows to the front."""
+        if n not in self.listed:
+            return
+        app, win = self.listed[n]
+        if app.isHidden():
+            app.unhide()
+        if ax(win, "AXMinimized"):
+            AS.AXUIElementSetAttributeValue(win, "AXMinimized", False)
+        AS.AXUIElementSetAttributeValue(win, "AXMain", True)
+        AS.AXUIElementPerformAction(win, "AXRaise")
+        AS.AXUIElementSetAttributeValue(self._ax(app), "AXFrontmost", True)
 
     # window buttons
 

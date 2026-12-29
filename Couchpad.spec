@@ -11,5 +11,5 @@ app = BUNDLE(COLLECT(exe, a.binaries, a.datas, name="Couchpad"), name="Couchpad.
                  "NSHighResolutionCapable": True,
                  "NSLocalNetworkUsageDescription": "Couchpad announces this Mac so your phone can find it.",
                  "NSBonjourServices": ["_http._tcp"],
-                 "NSAppleEventsUsageDescription": "Couchpad asks macOS to restart or shut down when you choose it on your phone.",
+                 "NSAppleEventsUsageDescription": "Couchpad asks macOS to restart or shut down when you choose it on your phone, and to list and switch your browser tabs.",
              })
